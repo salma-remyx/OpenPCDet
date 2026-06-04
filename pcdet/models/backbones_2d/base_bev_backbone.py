@@ -2,6 +2,8 @@ import numpy as np
 import torch
 import torch.nn as nn
 
+from .parameter_free_attention import build_attention_blocks
+
 
 class BaseBEVBackbone(nn.Module):
     def __init__(self, model_cfg, input_channels):
@@ -78,6 +80,12 @@ class BaseBEVBackbone(nn.Module):
 
         self.num_bev_features = c_in
 
+        # Optional parameter-free attention refinement after each conv block
+        # (adds zero learnable params); see parameter_free_attention.py.
+        self.attention_blocks = build_attention_blocks(
+            self.model_cfg.get('ATTENTION', None), num_levels
+        )
+
     def forward(self, data_dict):
         """
         Args:
@@ -91,6 +99,8 @@ class BaseBEVBackbone(nn.Module):
         x = spatial_features
         for i in range(len(self.blocks)):
             x = self.blocks[i](x)
+            if self.attention_blocks is not None:
+                x = self.attention_blocks[i](x)
 
             stride = int(spatial_features.shape[2] / x.shape[2])
             ret_dict['spatial_features_%dx' % stride] = x

@@ -289,3 +289,26 @@ If you find this project useful in your research, please consider cite:
 Welcome to be a member of the OpenPCDet development team by contributing to this repo, and feel free to contact us for any potential contributions. 
 
 
+
+## Parameter-Free BEV Attention — adapted from "Optimising CSRNet with parameter-free attention mechanisms for crowd counting in public transport"
+
+`BaseBEVBackbone` now supports optional **parameter-free attention** that
+refines the BEV feature map after each conv block. Set the `ATTENTION` field
+in the backbone config to one of `simam`, `pfca` (channel-wise), `sa`
+(spatial-wise), or `pfcasa` (combined PFCA→SA), or to a per-block list of
+those modes. The modules add **zero learnable parameters** and only a few
+elementwise reductions per forward pass, so model size is unchanged — making
+them a cheap way to sharpen object responses in crowded/occluded scenes,
+following the source paper's findings on dense crowd-counting density maps.
+
+```yaml
+BACKBONE_2D:
+    NAME: BaseBEVBackbone
+    ATTENTION: pfcasa   # or: simam | pfca | sa | [pfca, sa]
+    LAYER_NUMS: [5, 5]
+    ...
+```
+
+Implementation: `pcdet/models/backbones_2d/parameter_free_attention.py`.
+
+Contributed via [Remyx Recommendation](https://engine.remyx.ai).
